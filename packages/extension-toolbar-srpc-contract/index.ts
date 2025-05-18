@@ -15,7 +15,8 @@
 // You should have received a copy of the GNU Affero General Public License
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
-export { getExtensionBridge, getToolbarBridge } from './src/bridge';
+export { getExtensionBridge } from './src/extension-bridge';
+export { getToolbarBridge } from './src/toolbar-bridge';
 export { contract } from './src/contract';
 export { DEFAULT_PORT, PING_ENDPOINT, PING_RESPONSE } from './src/contract';
 export type { TriggerAgentPromptRequest } from './src/contract';
