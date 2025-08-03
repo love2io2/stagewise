@@ -1,11 +1,11 @@
 import * as vscode from 'vscode';
 import type { StorageService } from 'src/services/storage-service';
-import { AnalyticsService, EventName } from 'src/services/analytics-service';
+import { AnalyticsService } from 'src/services/analytics-service';
+import { EventName } from 'src/services/analytics-service';
 
 export function createGettingStartedPanel(
   context: vscode.ExtensionContext,
   storage: StorageService,
-  onSetupToolbar: () => Promise<void>,
 ): vscode.WebviewPanel {
   const panel = vscode.window.createWebviewPanel(
     'stagewiseGettingStarted',
@@ -25,59 +25,22 @@ export function createGettingStartedPanel(
   panel.webview.onDidReceiveMessage(
     async (message) => {
       switch (message.command) {
-        case 'setupToolbar':
-          try {
-            AnalyticsService.getInstance().trackEvent(
-              EventName.CLICKED_SETUP_TOOLBAR_IN_GETTING_STARTED_PANEL,
-            );
-            await onSetupToolbar();
-          } catch (error) {
-            // Show error message in webview
-            panel.webview.postMessage({
-              command: 'setupComplete',
-              success: false,
-              error: error instanceof Error ? error.message : String(error),
-            });
-            panel.reveal();
-          }
+        case 'openTerminal': {
+          const terminal = vscode.window.createTerminal({
+            cwd: vscode.workspace.workspaceFolders?.[0]?.uri.fsPath,
+          });
+          terminal.show();
+          terminal.sendText('npx stagewise', false);
           break;
-        case 'openDocs':
-          AnalyticsService.getInstance().trackEvent(
-            EventName.CLICKED_OPEN_DOCS_IN_GETTING_STARTED_PANEL,
-          );
-          vscode.env.openExternal(
-            vscode.Uri.parse(
-              'https://stagewise.io/docs#2-install-and-inject-the-toolbar',
-            ),
-          );
-          panel.reveal();
-          break;
-        case 'captureFeedback':
-          // Create posthog event
-          AnalyticsService.getInstance().trackEvent(
-            EventName.POST_SETUP_FEEDBACK,
-            {
-              type: message.data.type,
-              text: message.data.text,
-              email: message.data.email,
-            },
-          );
-          break;
-        case 'showRepo':
-          vscode.env.openExternal(
-            vscode.Uri.parse('https://github.com/stagewise-io/stagewise'),
-          );
+        }
+        case 'openDiscord':
+          vscode.env.openExternal(vscode.Uri.parse(message.url));
           break;
         case 'dismissPanel':
           AnalyticsService.getInstance().trackEvent(
             EventName.DISMISSED_GETTING_STARTED_PANEL,
           );
           panel.dispose();
-          break;
-        case 'markGettingStartAsSeen':
-          AnalyticsService.getInstance().trackEvent(
-            EventName.INTERACTED_WITH_GETTING_STARTED_PANEL,
-          );
           break;
       }
     },
